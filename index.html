@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>КТ №11. Web Workers, Notifications API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #2c3e50;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.2rem;
+        }
+
+        .sections-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, #27ae60, #229954);
+        }
+
+        .btn-warning {
+            background: linear-gradient(45deg, #f39c12, #e67e22);
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+        }
+
+        .history-controls {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .history-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #3498db;
+        }
+
+        .canvas-container {
+            border: 3px solid #3498db;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 15px 0;
+            background: #000;
+        }
+
+        canvas {
+            display: block;
+            background: #1a1a1a;
+        }
+
+        .animation-controls {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .worker-controls {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .input-group {
+            margin: 15px 0;
+        }
+
+        input[type="number"] {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            width: 120px;
+            margin: 0 10px;
+        }
+
+        .result-display {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 2px solid #ecf0f1;
+            min-height: 80px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+
+        .status {
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .status.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .notification-controls {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #27ae60, #229954);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        @media (max-width: 768px) {
+            .sections-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .btn {
+                width: 100%;
+                margin: 5px 0;
+            }
+            
+            .history-controls, .animation-controls, .worker-controls, .notification-controls {
+                justify-content: center;
+            }
+        }
+
+        .particle-info {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            font-size: 0.9em;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>😈 Web Workers, Notifications API</h1>
+            <div class="subtitle">История браузера, Canvas анимация, Веб-воркеры</div>
+        </header>
+
+        <div class="sections-grid">
+            <div class="section">
+                <h2 class="section-title">😈 История браузера</h2>
+                <div class="history-controls">
+                    <button class="btn" onclick="goBack()">😈 Назад</button>
+                    <button class="btn" onclick="goForward()">😈 Вперед</button>
+                    <button class="btn btn-success" onclick="addToHistory()">😈 Добавить в историю</button>
+                    <button class="btn btn-warning" onclick="clearHistoryInfo()">😈 Очистить</button>
+                </div>
+                <div class="history-info" id="historyInfo">
+                    <div class="status info">😈 Информация о истории навигации</div>
+                </div>
+                <div class="result-display" id="historyState">
+                    😈 Текущее состояние: Главная страница
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">😈 Canvas Анимация</h2>
+                <div class="animation-controls">
+                    <button class="btn" onclick="startAnimation()">😈 Старт</button>
+                    <button class="btn btn-warning" onclick="pauseAnimation()">😈 Пауза</button>
+                    <button class="btn btn-danger" onclick="resetAnimation()">😈 Сброс</button>
+                    <button class="btn btn-success" onclick="addParticle()">😈 Добавить частицу</button>
+                </div>
+                <div class="particle-info">
+                    <span>😈 Частицы: <span id="particleCount">50</span></span>
+                    <span>😈 FPS: <span id="fpsCounter">0</span></span>
+                </div>
+                <div class="canvas-container">
+                    <canvas id="animationCanvas" width="400" height="300"></canvas>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="animationProgress"></div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">😈 Веб-воркеры</h2>
+                <div class="input-group">
+                    <label>😈 Количество итераций:</label>
+                    <input type="number" id="workerIterations" value="10000000" min="1000" max="100000000">
+                </div>
+                <div class="worker-controls">
+                    <button class="btn" onclick="startWorker()">😈 Запустить воркер</button>
+                    <button class="btn btn-warning" onclick="startMainThread()">😈 Запустить в основном потоке</button>
+                    <button class="btn btn-danger" onclick="terminateWorker()">😈 Остановить воркер</button>
+                </div>
+                <div class="result-display" id="workerResult">
+                    <div class="status info">😈 Результаты вычислений появятся здесь</div>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="workerProgress"></div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">😈 Уведомления</h2>
+                <div class="notification-controls">
+                    <button class="btn btn-success" onclick="requestNotificationPermission()">😈 Запросить разрешение</button>
+                    <button class="btn" onclick="showNotification('info')">😈 Инфо уведомление</button>
+                    <button class="btn btn-warning" onclick="showNotification('warning')">😈 Предупреждение</button>
+                    <button class="btn btn-danger" onclick="showNotification('error')">😈 Ошибка</button>
+                </div>
+                <div class="result-display" id="notificationStatus">
+                    <div class="status info">😈 Статус разрешений: Не проверен</div>
+                </div>
+                <div class="input-group">
+                    <label>😈 Текст уведомления:</label>
+                    <input type="text" id="notificationText" value="😈 Привет! Это тестовое уведомление" style="width: 300px;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let historyStates = ['😈 Главная страница', '😈 О нас', '😈 Услуги', '😈 Контакты', '😈 Блог'];
+        let currentHistoryIndex = 0;
+        let historyStack = [historyStates[0]];
+
+        function updateHistoryInfo() {
+            const historyInfo = document.getElementById('historyInfo');
+            const historyState = document.getElementById('historyState');
+            
+            historyInfo.innerHTML = `
+                <div class="status info">
+                    😈 Длина истории: ${history.length} | 😈 Текущий индекс: ${currentHistoryIndex}
+                </div>
+            `;
+            
+            historyState.textContent = `😈 Текущее состояние: ${historyStack[currentHistoryIndex]}`;
+        }
+
+        function goBack() {
+            if (currentHistoryIndex > 0) {
+                currentHistoryIndex--;
+                updateHistoryState();
+                showStatus('😈 Перешли назад', 'success');
+            } else {
+                showStatus('😈 Дальше назад нельзя', 'warning');
+            }
+        }
+
+        function goForward() {
+            if (currentHistoryIndex < historyStack.length - 1) {
+                currentHistoryIndex++;
+                updateHistoryState();
+                showStatus('😈 Перешли вперед', 'success');
+            } else {
+                showStatus('😈 Дальше вперед нельзя', 'warning');
+            }
+        }
+
+        function addToHistory() {
+            const randomState = historyStates[Math.floor(Math.random() * historyStates.length)];
+            historyStack.push(randomState);
+            currentHistoryIndex = historyStack.length - 1;
+            updateHistoryState();
+            showStatus(`😈 Добавлено в историю: ${randomState}`, 'success');
+        }
+
+        function clearHistoryInfo() {
+            historyStack = [historyStates[0]];
+            currentHistoryIndex = 0;
+            updateHistoryState();
+            showStatus('😈 История очищена', 'info');
+        }
+
+        function updateHistoryState() {
+            document.getElementById('historyState').textContent = 
+                `😈 Текущее состояние: ${historyStack[currentHistoryIndex]}`;
+            updateHistoryInfo();
+        }
+
+        const canvas = document.getElementById('animationCanvas');
+        const ctx = canvas.getContext('2d');
+        let animationId = null;
+        let lastTime = 0;
+        let frameCount = 0;
+        let fps = 0;
+        let particles = [];
+        let isAnimating = false;
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 4;
+                this.vy = (Math.random() - 0.5) * 4;
+                this.radius = Math.random() * 8 + 2;
+                this.color = `hsl(${Math.random() * 360}, 70%, 60%)`;
+                this.alpha = 0.8 + Math.random() * 0.2;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+
+                this.alpha *= 0.995;
+                if (this.alpha < 0.1) {
+                    this.reset();
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < 50; i++) {
+                particles.push(new Particle());
+            }
+            updateParticleCount();
+        }
+
+        function animate(currentTime) {
+            if (!lastTime) lastTime = currentTime;
+            frameCount++;
+
+            if (currentTime - lastTime >= 1000) {
+                fps = Math.round((frameCount * 1000) / (currentTime - lastTime));
+                lastTime = currentTime;
+                frameCount = 0;
+                document.getElementById('fpsCounter').textContent = fps;
+            }
+
+            ctx.fillStyle = 'rgba(26, 26, 26, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            particles.forEach(particle => {
+                particle.update();
+                particle.draw();
+            });
+
+            const progress = (particles.reduce((sum, p) => sum + p.alpha, 0) / particles.length) * 100;
+            document.getElementById('animationProgress').style.width = progress + '%';
+
+            if (isAnimating) {
+                animationId = requestAnimationFrame(animate);
+            }
+        }
+
+        function startAnimation() {
+            if (!isAnimating) {
+                isAnimating = true;
+                animationId = requestAnimationFrame(animate);
+                showStatus('😈 Анимация запущена', 'success');
+            }
+        }
+
+        function pauseAnimation() {
+            isAnimating = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            showStatus('😈 Анимация на паузе', 'warning');
+        }
+
+        function resetAnimation() {
+            pauseAnimation();
+            initParticles();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('animationProgress').style.width = '100%';
+            showStatus('😈 Анимация сброшена', 'info');
+        }
+
+        function addParticle() {
+            particles.push(new Particle());
+            updateParticleCount();
+            showStatus('😈 Частица добавлена', 'success');
+        }
+
+        function updateParticleCount() {
+            document.getElementById('particleCount').textContent = particles.length;
+        }
+
+        let worker = null;
+
+        function startWorker() {
+            const iterations = parseInt(document.getElementById('workerIterations').value);
+            
+            if (!worker) {
+                worker = new Worker(URL.createObjectURL(new Blob([`
+                    self.onmessage = function(e) {
+                        const iterations = e.data.iterations;
+                        let result = 0;
+                        
+                        for (let i = 0; i < iterations; i++) {
+                            result += Math.sqrt(i) * Math.sin(i);
+                            if (i % 100000 === 0) {
+                                const progress = (i / iterations) * 100;
+                                self.postMessage({ type: 'progress', progress: progress });
+                            }
+                        }
+                        
+                        self.postMessage({ 
+                            type: 'result', 
+                            result: result,
+                            iterations: iterations
+                        });
+                    };
+                `], {type: 'application/javascript'})));
+            }
+
+            worker.onmessage = function(e) {
+                if (e.data.type === 'progress') {
+                    document.getElementById('workerProgress').style.width = e.data.progress + '%';
+                } else if (e.data.type === 'result') {
+                    document.getElementById('workerResult').innerHTML = `
+                        <div class="status success">
+                            😈 Воркер завершил вычисления!<br>
+                            😈 Результат: ${e.data.result.toFixed(6)}<br>
+                            😈 Итераций: ${e.data.iterations.toLocaleString()}
+                        </div>
+                    `;
+                    document.getElementById('workerProgress').style.width = '100%';
+                    showNotification('info', '😈 Воркер завершил работу!');
+                }
+            };
+
+            worker.onerror = function(error) {
+                document.getElementById('workerResult').innerHTML = `
+                    <div class="status error">
+                        😈 Ошибка воркера: ${error.message}
+                    </div>
+                `;
+            };
+
+            worker.postMessage({ iterations: iterations });
+            document.getElementById('workerResult').innerHTML = `
+                <div class="status info">
+                    😈 Воркер запущен... Вычисления выполняются в фоне
+                </div>
+            `;
+            showStatus('😈 Веб-воркер запущен', 'success');
+        }
+
+        function startMainThread() {
+            const iterations = parseInt(document.getElementById('workerIterations').value);
+            const startTime = performance.now();
+            
+            document.getElementById('workerResult').innerHTML = `
+                <div class="status warning">
+                    😈 Вычисления в основном потоке... Интерфейс может зависнуть
+                </div>
+            `;
+
+            let result = 0;
+            for (let i = 0; i < iterations; i++) {
+                result += Math.sqrt(i) * Math.sin(i);
+                if (i % 100000 === 0) {
+                    const progress = (i / iterations) * 100;
+                    document.getElementById('workerProgress').style.width = progress + '%';
+                }
+            }
+
+            const endTime = performance.now();
+            const duration = (endTime - startTime).toFixed(2);
+
+            document.getElementById('workerResult').innerHTML = `
+                <div class="status success">
+                    😈 Основной поток завершил вычисления!<br>
+                    😈 Результат: ${result.toFixed(6)}<br>
+                    😈 Итераций: ${iterations.toLocaleString()}<br>
+                    😈 Время: ${duration} мс
+                </div>
+            `;
+            document.getElementById('workerProgress').style.width = '100%';
+            showStatus('😈 Вычисления в основном потоке завершены', 'success');
+        }
+
+        function terminateWorker() {
+            if (worker) {
+                worker.terminate();
+                worker = null;
+                document.getElementById('workerResult').innerHTML = `
+                    <div class="status info">
+                        😈 Воркер остановлен
+                    </div>
+                `;
+                document.getElementById('workerProgress').style.width = '0%';
+                showStatus('😈 Веб-воркер остановлен', 'warning');
+            }
+        }
+
+        function requestNotificationPermission() {
+            if (!("Notification" in window)) {
+                showStatus('😈 Браузер не поддерживает уведомления', 'error');
+                return;
+            }
+
+            Notification.requestPermission().then(permission => {
+                const status = document.getElementById('notificationStatus');
+                if (permission === "granted") {
+                    status.innerHTML = '<div class="status success">😈 Разрешение на уведомления получено!</div>';
+                    showStatus('😈 Разрешение на уведомления получено', 'success');
+                } else if (permission === "denied") {
+                    status.innerHTML = '<div class="status error">😈 Разрешение на уведомления отклонено</div>';
+                    showStatus('😈 Разрешение на уведомления отклонено', 'error');
+                } else {
+                    status.innerHTML = '<div class="status warning">😈 Разрешение на уведомления не предоставлено</div>';
+                    showStatus('😈 Разрешение на уведомления не предоставлено', 'warning');
+                }
+            });
+        }
+
+        function showNotification(type, customMessage = null) {
+            if (Notification.permission !== "granted") {
+                showStatus('😈 Сначала запросите разрешение на уведомления', 'warning');
+                return;
+            }
+
+            const message = customMessage || document.getElementById('notificationText').value;
+            let title, icon;
+
+            switch(type) {
+                case 'info':
+                    title = '😈 Информация';
+                    icon = '😈';
+                    break;
+                case 'warning':
+                    title = '😈 Предупреждение';
+                    icon = '😈';
+                    break;
+                case 'error':
+                    title = '😈 Ошибка';
+                    icon = '😈';
+                    break;
+                default:
+                    title = '😈 Уведомление';
+                    icon = '😈';
+            }
+
+            const notification = new Notification(title, {
+                body: message,
+                icon: '/favicon.ico',
+                tag: 'demo-notification'
+            });
+
+            notification.onclick = function() {
+                window.focus();
+                notification.close();
+            };
+
+            setTimeout(() => {
+                notification.close();
+            }, 5000);
+
+            showStatus(`😈 Уведомление "${title}" отправлено`, 'success');
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.createElement('div');
+            statusDiv.className = `status ${type}`;
+            statusDiv.textContent = message;
+            document.body.appendChild(statusDiv);
+
+            setTimeout(() => {
+                statusDiv.remove();
+            }, 3000);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            updateHistoryInfo();
+            initParticles();
+            requestNotificationPermission();
+            showStatus('😈 Приложение загружено и готово к работе!', 'success');
+        });
+    </script>
+</body>
+</html>
